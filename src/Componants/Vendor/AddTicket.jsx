@@ -2,11 +2,18 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import useAuth from '../../Hooks/useAuth';
 
+import useAxiosSecure from '../../Hooks/useAxiosSecure';
+import { toast } from 'react-toastify';
+import { imageUpload } from '../../Utility';
+import { useNavigate } from 'react-router';
+
 const AddTicket = () => {
     const{user}=useAuth()
-    const {register , formState:{errors}}=useForm()
+    const instance = useAxiosSecure()
+    const {register , handleSubmit, formState:{errors}}=useForm()
     const [selectedPerks, setSelectedPerks] = useState([]);
-console.log(selectedPerks)
+    const navigate = useNavigate()
+
   const perksOptions = ["AC", "WiFi", "Food", "TV", "Charging Port", "Breakfast"];
 
   const togglePerk = (perk) => {
@@ -16,13 +23,33 @@ console.log(selectedPerks)
         : [...prev, perk]
     );
   };
+  const handleTickets=async(data)=>{
+    const{title,from, to,transportType,price, quantity,departure}=data
+    const imageFile = data.image[0]
+    const image = await imageUpload(imageFile)
+    console.log(image)
+ const ticketInfo={
+  title, from, to , transportType ,price:Number(price), quantity:Number(quantity), image,
+  departure, selectedPerks ,
+   vendorName : user.displayName, vendorEmail: user.email
+ }
+
+const res = await instance.post('/tickets', ticketInfo)
+if(res.data.insertedId){
+toast.success('Tickets Added Successfully!')
+navigate('/dashboard/my-added-tickets')
+}
+
+console.log(res.data)
+return res.data
+  }
     return (
         <div className="max-w-3xl mx-auto p-6 bg-white rounded-xl shadow-md border border-gray-300 mt-10">
       <h2 className="text-3xl font-bold text-center mb-6 text-yellow-500">
         🎟 Add New Ticket
       </h2>
 
-      <form className="grid gap-6">
+      <form onSubmit={handleSubmit(handleTickets)} className="grid gap-6">
 
         {/* Ticket Title */}
         <div>
@@ -105,12 +132,29 @@ console.log(selectedPerks)
           </div>
         </div>
 
-        {/* Image URL */}
-        <input
-          className="w-full p-3 border border-gray-300 rounded-md"
-          placeholder="Image URL (from imgbb)"
-          {...register("image", { required: true })}
-        />
+      
+        {/* Image */}
+            <div className=' p-4  w-full  m-auto rounded-lg grow'>
+              <div className='file_upload px-5 py-3 relative border-4 border-dotted border-gray-300 rounded-lg'>
+                <div className='flex flex-col w-max mx-auto text-center'>
+                  <label>
+                    <input
+                      className='text-sm cursor-pointer w-36 hidden file-input'
+                      type='file'
+                      {...register('image')}
+                      name='image'
+                      id='image'
+                    
+                      
+                    />
+                    <div className='bg-yellow-500 text-white border border-gray-300 rounded font-semibold cursor-pointer p-1 px-3 hover:bg-yellow-400'>
+                      Upload Image
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+
 
         {/* Vendor Info */}
         <div className="grid grid-cols-2 gap-4">
